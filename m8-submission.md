@@ -51,6 +51,7 @@ Engine doesn't have castling yet so moves king: e1 to g1 and rook h1 to f1 are m
 En passant is also missing that's why position 3 failed at depth 3 and 4.
 
 ## 6. A bug perft found
+The rule i broke was a king may not castle through an attacked square in line 114 inside MoveGenerator.java. kiwipete 2 depth count went up by 2 while kiwipete depth 3 went up by 207. The counts changed because the engine counted castles that should have been illegal. I put the line back with git checkout and ./mvnw test showed BUILD SUCCESS again.
 
 ## 7. Review
 
