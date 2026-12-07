@@ -54,5 +54,22 @@ En passant is also missing that's why position 3 failed at depth 3 and 4.
 The rule i broke was a king may not castle through an attacked square in line 114 inside MoveGenerator.java. kiwipete 2 depth count went up by 2 while kiwipete depth 3 went up by 207. The counts changed because the engine counted castles that should have been illegal. I put the line back with git checkout and ./mvnw test showed BUILD SUCCESS again.
 
 ## 7. Review
+Line 114 in MoveGenerator.java: `&& !isAttacked(board, kingPassesOver, enemyColor)` stops the king from castling through an attacked square. I checked it by deleting it. Kiwipete depth 2 went up by 2 and depth 3 by 207. I put it back and the tests passed. I kept it.
+
+Line 97 in Board.java:
+```
+if (move.isEnPassant()) {
+    place(move.to(), null);
+    place(move.enPassantVictimSquare(), move.captured());
+}
+```
+when undoing en passant, it empties the landing square and puts the captured pawn back beside it. I checked that all Kiwipete and Position 3 rows pass, and perft undoes every move it tries. I kept it.
+
+Lines 257 and 259 in Game.java:
+```
+castlingRights = castlingRightsBeforeEachMove.remove(...);
+enPassantSquare = enPassantSquareBeforeEachMove.remove(...);
+```
+it puts the castling rights and the en passant square back to what they were before the move. I checked that the test "perftLeavesTheGameUnchanged" runs perft on Kiwipete, then checks that the castling rights are still KQkq and the en passant square is still empty. It passes and I kept it.
 
 ## 8. Comparison
