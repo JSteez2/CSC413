@@ -8,7 +8,7 @@ Claude (Claude Opus 5.5)
 
 ## 3. The gap
 Castling: a king can't castle since it moved, so the engine has to remember
-whether if the king moved. En passant: the engine needs to rememebr whether
+whether the king moved. En passant: the engine needs to remember whether
 the pawn jumped two squares on the last move. Game holds the memory, and when
 white castles, 2 pieces move, so Board.apply and Board.undo have to change. 
 
@@ -17,12 +17,20 @@ white castles, 2 pieces move, so Board.apply and Board.undo have to change.
 ### Request #1
 "Add engine/Fen.java with public static Game load(String fen), and engine/Perft.java with public static long count(Game game, int depth). 
  count plays every legal move, counts from there, and undoes the move; it must leave the game exactly as it found it. 
- Also write PerftTest with all eleven counts. Read the castling and en passant fields from the FEN, 
+ Also write PerftTest with all eleven counts from the M8 handout. Read the castling and en passant fields from the FEN, 
  but don't add castling or en passant moves yet. The start-position rows of PerftTest must pass. 
  Do not change or delete any test. Run the tests and show me the result."
 
-What came back: Fen, Game, Perft, PerftTest, all old tests still passed. for the new tests start depths 1 to 4, position 3 dpeth 1, position 3 depth 2, 
+What came back: Fen, Game, Perft, PerftTest, all old tests still passed. for the new tests start depths 1 to 4, position 3 depth 1, position 3 depth 2, 
 all passed. Position 3 depth 3, position 3 depth 4, kiwipete depth 1, kiwipete depth 2, and kiwipete depth 3 failed.
+
+### Request #2
+"Add castling. A castle moves the king two squares and the rook beside it; it is legal only if the right is still in castlingRights, 
+ the squares between are empty, and the king is not in check, does not pass through an attacked square, and does not land on one. 
+ Update castlingRights when a king or rook moves or a rook is captured, and restore it on undo. Kiwipete depth 1 must pass. 
+ Do not change or delete any test. Run the tests and show me the result."
+
+What came back: Move, Board, MoveGenerator, Game changed, old tests still passed, kiwi depth gives 48 now, it passed, kiwi depth 2 and 3 don't pass, position 3 depths 3 and 4 don't pass
 
 ## 5. The first red
 
