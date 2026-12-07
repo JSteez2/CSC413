@@ -4,6 +4,7 @@ import edu.sfsu.csc413.chess.factory.BoardFactory;
 import edu.sfsu.csc413.chess.model.Board;
 import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
+import edu.sfsu.csc413.chess.model.Position;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,10 +31,23 @@ public class Game {
     private Color sideToMove;
 
     /**
+     * The castles not yet ruled out, written the FEN way: some of "KQkq"
+     * (K white kingside, Q white queenside, k and q for black), or "-" for
+     * none. This is history the board can't show.
+     */
+    private String castlingRights = "-";
+
+    /**
+     * The square a pawn skipped over on the last move, if it moved two
+     * squares; null otherwise. Also history the board can't show.
+     */
+    private Position enPassantSquare;
+
+    /**
      * Starts a game from the standard opening position.
      */
     public Game() {
-        this(BoardFactory.standard(), Color.WHITE);
+        this(BoardFactory.standard(), Color.WHITE, "KQkq", null);
     }
 
     /**
@@ -42,6 +56,27 @@ public class Game {
     public Game(Board board, Color sideToMove) {
         this.board = board;
         this.sideToMove = sideToMove;
+    }
+
+    /**
+     * Starts a game from a position that also says which castles are still
+     * possible and which square, if any, can be captured en passant. Used by
+     * {@link Fen#load}.
+     */
+    public Game(Board board, Color sideToMove, String castlingRights, Position enPassantSquare) {
+        this(board, sideToMove);
+        this.castlingRights = castlingRights;
+        this.enPassantSquare = enPassantSquare;
+    }
+
+    /** The castles not yet ruled out, such as "KQkq", or "-" for none. */
+    public String castlingRights() {
+        return castlingRights;
+    }
+
+    /** The square a pawn just skipped over, or null if there is none. */
+    public Position enPassantSquare() {
+        return enPassantSquare;
     }
 
     public Board board() {
