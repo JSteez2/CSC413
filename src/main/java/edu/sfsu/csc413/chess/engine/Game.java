@@ -35,6 +35,12 @@ public class Game {
      */
     private final List<String> castlingRightsBeforeEachMove = new ArrayList<>();
 
+    /**
+     * The en passant square as it was just before each move in history (null
+     * when there was none), so undo can put it back.
+     */
+    private final List<Position> enPassantSquareBeforeEachMove = new ArrayList<>();
+
     private Color sideToMove;
 
     /**
@@ -117,6 +123,8 @@ public class Game {
         // MoveGenerator does the work; Game passes its board and turn.
         everyLegalMove.addAll(MoveGenerator.castlingMoves(board, sideToMove, castlingRights));
         // Castling needs history the board can't show, so Game passes its castling rights too.
+        everyLegalMove.addAll(MoveGenerator.enPassantMoves(board, sideToMove, enPassantSquare));
+        // So does en passant: Game passes the square a pawn just skipped, if any.
         return everyLegalMove;
     }
 
@@ -128,7 +136,7 @@ public class Game {
         GameStatus boardOnlyStatus = MoveGenerator.status(board, sideToMove);
         if (boardOnlyStatus == GameStatus.STALEMATE && !legalMoves().isEmpty()) {
             return GameStatus.IN_PROGRESS;
-            // MoveGenerator can't see castles; if a castle is the only move, it's not stalemate.
+            // MoveGenerator can't see castles or en passant; if one is the only move, it's not stalemate.
         }
         return boardOnlyStatus;
     }
@@ -174,6 +182,9 @@ public class Game {
         castlingRightsBeforeEachMove.add(castlingRights);
         // Remember the rights as they were, so undo can restore them.
         castlingRights = rightsLeftAfter(move);
+        enPassantSquareBeforeEachMove.add(enPassantSquare);
+        // Remember the en passant square as it was, so undo can restore it.
+        enPassantSquare = squareSkippedBy(move);
         sideToMove = sideToMove.opposite();
     }
 
@@ -197,6 +208,23 @@ public class Game {
             return "-";
         }
         return rightsStillLeft.replace("-", "");
+    }
+
+    /**
+     * The square a pawn skipped over if {@code playedMove} is a two-square
+     * pawn move; null after any other move, because the chance to capture en
+     * passant lasts one move only.
+     */
+    private static Position squareSkippedBy(Move playedMove) {
+        if (playedMove.moved().type() != PieceType.PAWN) {
+            return null;
+        }
+        int ranksTravelled = playedMove.to().rank() - playedMove.from().rank();
+        if (ranksTravelled != 2 && ranksTravelled != -2) {
+            return null;
+        }
+        int skippedRank = (playedMove.from().rank() + playedMove.to().rank()) / 2;
+        return new Position(playedMove.from().file(), skippedRank);
     }
 
     /** {@code rightsToTrim} without the castle that uses the rook in {@code touchedSquare}, if it is a corner. */
@@ -228,6 +256,8 @@ public class Game {
         board.undo(last);
         castlingRights = castlingRightsBeforeEachMove.remove(castlingRightsBeforeEachMove.size() - 1);
         // Put the castling rights back exactly as they were before this move.
+        enPassantSquare = enPassantSquareBeforeEachMove.remove(enPassantSquareBeforeEachMove.size() - 1);
+        // And the en passant square too.
         sideToMove = sideToMove.opposite();
         return Optional.of(last);
     }

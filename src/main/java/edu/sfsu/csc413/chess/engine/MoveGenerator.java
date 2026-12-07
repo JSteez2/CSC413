@@ -137,6 +137,53 @@ public final class MoveGenerator {
         return castles;
     }
 
+    /**
+     * The en passant captures {@code capturingColor} may play right now. Only
+     * possible when {@code skippedSquare} is not null: the square an enemy
+     * pawn skipped over on the move just played.
+     *
+     * <p>Each capture is tried on the board and kept only if it leaves our
+     * king safe. En passant removes two pawns from one rank, which can open a
+     * line onto the king that was blocked before.
+     */
+    public static List<Move> enPassantMoves(Board board, Color capturingColor, Position skippedSquare) {
+        List<Move> enPassantCaptures = new ArrayList<>();
+        if (skippedSquare == null) {
+            return enPassantCaptures;
+        }
+        int pawnDirection = capturingColor.pawnDirection();
+
+        for (int sideOffset : new int[] { -1, 1 }) {
+            Position capturerSquare = skippedSquare.offsetOrNull(sideOffset, -pawnDirection);
+            // One rank behind the skipped square (from the capturer's side), one file to the side.
+            if (capturerSquare == null) {
+                continue;
+            }
+            Piece possibleCapturer = board.pieceAt(capturerSquare);
+            if (possibleCapturer == null
+                    || possibleCapturer.type() != PieceType.PAWN
+                    || possibleCapturer.color() != capturingColor) {
+                continue;
+            }
+            Position jumpedPawnSquare = new Position(skippedSquare.file(), capturerSquare.rank());
+            Piece jumpedPawn = board.pieceAt(jumpedPawnSquare);
+            if (jumpedPawn == null
+                    || jumpedPawn.type() != PieceType.PAWN
+                    || jumpedPawn.color() == capturingColor) {
+                continue;
+            }
+
+            Move candidateCapture = Move.enPassantCapture(capturerSquare, skippedSquare, possibleCapturer, jumpedPawn);
+            board.apply(candidateCapture);
+            boolean kingExposedAfterCapture = isInCheck(board, capturingColor);
+            board.undo(candidateCapture);
+            if (!kingExposedAfterCapture) {
+                enPassantCaptures.add(candidateCapture);
+            }
+        }
+        return enPassantCaptures;
+    }
+
     /** True if a rook of {@code rookColor} stands on {@code cornerSquare}. */
     private static boolean isOurRook(Board board, Position cornerSquare, Color rookColor) {
         Piece pieceInCorner = board.pieceAt(cornerSquare);

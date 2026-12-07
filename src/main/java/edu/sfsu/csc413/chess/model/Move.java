@@ -2,8 +2,17 @@ package edu.sfsu.csc413.chess.model;
 
 /**
  * A single move: which piece went where, and what happened as a result.
+ *
+ * <p>{@code enPassant} marks the one capture where the captured piece is not
+ * on {@code to}: without it, undo would put the pawn back on the wrong square.
  */
-public record Move(Position from, Position to, Piece moved, Piece captured, PieceType promotesTo) {
+public record Move(Position from, Position to, Piece moved, Piece captured, PieceType promotesTo,
+                   boolean enPassant) {
+
+    /** Every move except en passant: the captured piece, if any, stood on {@code to}. */
+    public Move(Position from, Position to, Piece moved, Piece captured, PieceType promotesTo) {
+        this(from, to, moved, captured, promotesTo, false);
+    }
 
     /** A move to an empty square. */
     public static Move quiet(Position from, Position to, Piece moved) {
@@ -18,6 +27,26 @@ public record Move(Position from, Position to, Piece moved, Piece captured, Piec
     /** A pawn reaching the far rank and becoming {@code promotesTo}. */
     public static Move promotion(Position from, Position to, Piece moved, Piece captured, PieceType promotesTo) {
         return new Move(from, to, moved, captured, promotesTo);
+    }
+
+    /**
+     * A pawn taking a pawn that just jumped two squares past it. The pawn
+     * lands on the square that was skipped; the captured pawn stood beside it.
+     */
+    public static Move enPassantCapture(Position from, Position to, Piece moved, Piece captured) {
+        return new Move(from, to, moved, captured, null, true);
+    }
+
+    public boolean isEnPassant() {
+        return enPassant;
+    }
+
+    /**
+     * For en passant, where the captured pawn stands: the landing square's
+     * file, the capturing pawn's rank.
+     */
+    public Position enPassantVictimSquare() {
+        return new Position(to.file(), from.rank());
     }
 
     public boolean isCapture() {
