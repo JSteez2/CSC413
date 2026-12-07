@@ -28,6 +28,36 @@ public record Move(Position from, Position to, Piece moved, Piece captured, Piec
         return promotesTo != null;
     }
 
+    /**
+     * True if this move is a castle: the king moving two squares sideways.
+     * No other king move covers two squares, so that alone identifies it.
+     */
+    public boolean isCastle() {
+        if (moved.type() != PieceType.KING) {
+            return false;
+        }
+        int filesTravelled = to.file() - from.file();
+        return filesTravelled == 2 || filesTravelled == -2;
+    }
+
+    /** For a castle, the corner the rook starts on: h-file kingside, a-file queenside. */
+    public Position castleRookFrom() {
+        if (to.file() == 6) {
+            return new Position(7, from.rank());
+        } else {
+            return new Position(0, from.rank());
+        }
+    }
+
+    /** For a castle, the square the rook lands on: the one the king passed over. */
+    public Position castleRookTo() {
+        if (to.file() == 6) {
+            return new Position(5, from.rank());
+        } else {
+            return new Position(3, from.rank());
+        }
+    }
+
     /** Long algebraic notation, e.g. "e2e4", or "e7e8q" for a promotion. */
     @Override
     public String toString() {

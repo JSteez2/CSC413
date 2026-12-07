@@ -74,15 +74,27 @@ public class Board {
         }
         place(move.from(), null);
         place(move.to(), arriving);
+        if (move.isCastle()) {
+            // A castle moves a second piece: the rook jumps to the other side of the king.
+            Piece castlingRook = pieceAt(move.castleRookFrom());
+            place(move.castleRookFrom(), null);
+            place(move.castleRookTo(), castlingRook);
+        }
     }
 
     /**
      * Takes a move back: the moving piece returns to {@code from}, and whatever
-     * it captured (null for a quiet move) returns to {@code to}.
+     * it captured (null for a quiet move) returns to {@code to}. For a castle,
+     * the rook goes back to its corner too.
      */
     public void undo(Move move) {
         place(move.from(), move.moved());
         place(move.to(), move.captured());
+        if (move.isCastle()) {
+            Piece returningRook = pieceAt(move.castleRookTo());
+            place(move.castleRookTo(), null);
+            place(move.castleRookFrom(), returningRook);
+        }
     }
 
     /**

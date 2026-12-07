@@ -4,6 +4,7 @@ import edu.sfsu.csc413.chess.model.Board;
 import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
 import edu.sfsu.csc413.chess.model.Piece;
+import edu.sfsu.csc413.chess.model.PieceType;
 import edu.sfsu.csc413.chess.model.Position;
 
 import java.util.ArrayList;
@@ -61,6 +62,87 @@ public final class MoveGenerator {
         }
         return safeMoves;
         // Every move we kept; the board is back the way we found it.
+    }
+
+    /**
+     * The castles {@code castlingColor} may play right now, given the rights
+     * still left in {@code rightsLeft} (FEN letters, such as "KQkq").
+     *
+     * <p>A castle is allowed only if: the right is still there, the king and
+     * that rook are on their home squares, every square between them is
+     * empty, the king is not in check, and the square the king passes over
+     * and the square it lands on are not attacked.
+     */
+    public static List<Move> castlingMoves(Board board, Color castlingColor, String rightsLeft) {
+        List<Move> castles = new ArrayList<>();
+
+        int homeRank;
+        char kingsideLetter;
+        char queensideLetter;
+        if (castlingColor == Color.WHITE) {
+            homeRank = 0;
+            kingsideLetter = 'K';
+            queensideLetter = 'Q';
+        } else {
+            homeRank = 7;
+            kingsideLetter = 'k';
+            queensideLetter = 'q';
+        }
+
+        Position kingHomeSquare = new Position(4, homeRank);
+        Piece pieceOnKingHome = board.pieceAt(kingHomeSquare);
+        if (pieceOnKingHome == null
+                || pieceOnKingHome.type() != PieceType.KING
+                || pieceOnKingHome.color() != castlingColor) {
+            return castles;
+            // No king of ours on e1/e8, so no castle at all.
+        }
+
+        Color enemyColor = castlingColor.opposite();
+        if (isAttacked(board, kingHomeSquare, enemyColor)) {
+            return castles;
+            // You may not castle out of check.
+        }
+
+        if (rightsLeft.indexOf(kingsideLetter) >= 0) {
+            Position kingsideRookCorner = new Position(7, homeRank);
+            Position kingPassesOver = new Position(5, homeRank);
+            Position kingLandsOn = new Position(6, homeRank);
+            boolean rookIsHome = isOurRook(board, kingsideRookCorner, castlingColor);
+            boolean pathIsEmpty = board.isEmpty(kingPassesOver) && board.isEmpty(kingLandsOn);
+            if (rookIsHome && pathIsEmpty
+                    && !isAttacked(board, kingPassesOver, enemyColor)
+                    && !isAttacked(board, kingLandsOn, enemyColor)) {
+                castles.add(Move.quiet(kingHomeSquare, kingLandsOn, pieceOnKingHome));
+            }
+        }
+
+        if (rightsLeft.indexOf(queensideLetter) >= 0) {
+            Position queensideRookCorner = new Position(0, homeRank);
+            Position queensideKingPassesOver = new Position(3, homeRank);
+            Position queensideKingLandsOn = new Position(2, homeRank);
+            Position squareNextToRook = new Position(1, homeRank);
+            boolean queensideRookIsHome = isOurRook(board, queensideRookCorner, castlingColor);
+            boolean queensidePathIsEmpty = board.isEmpty(queensideKingPassesOver)
+                    && board.isEmpty(queensideKingLandsOn)
+                    && board.isEmpty(squareNextToRook);
+            // The b-file square must be empty for the rook to pass, but it may be attacked.
+            if (queensideRookIsHome && queensidePathIsEmpty
+                    && !isAttacked(board, queensideKingPassesOver, enemyColor)
+                    && !isAttacked(board, queensideKingLandsOn, enemyColor)) {
+                castles.add(Move.quiet(kingHomeSquare, queensideKingLandsOn, pieceOnKingHome));
+            }
+        }
+
+        return castles;
+    }
+
+    /** True if a rook of {@code rookColor} stands on {@code cornerSquare}. */
+    private static boolean isOurRook(Board board, Position cornerSquare, Color rookColor) {
+        Piece pieceInCorner = board.pieceAt(cornerSquare);
+        return pieceInCorner != null
+                && pieceInCorner.type() == PieceType.ROOK
+                && pieceInCorner.color() == rookColor;
     }
 
     /**

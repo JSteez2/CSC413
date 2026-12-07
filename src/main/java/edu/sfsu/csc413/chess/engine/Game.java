@@ -4,6 +4,7 @@ import edu.sfsu.csc413.chess.factory.BoardFactory;
 import edu.sfsu.csc413.chess.model.Board;
 import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.model.Move;
+import edu.sfsu.csc413.chess.model.PieceType;
 import edu.sfsu.csc413.chess.model.Position;
 
 import java.util.ArrayList;
@@ -27,6 +28,12 @@ public class Game {
     private final Board board;
 
     private final List<Move> history = new ArrayList<>();
+
+    /**
+     * The castling rights as they were just before each move in history, so
+     * undo can put them back exactly.
+     */
+    private final List<String> castlingRightsBeforeEachMove = new ArrayList<>();
 
     private Color sideToMove;
 
@@ -106,8 +113,11 @@ public class Game {
      * or its callers.
      */
     public List<Move> legalMoves() {
-        return MoveGenerator.legalMoves(board, sideToMove);
+        List<Move> everyLegalMove = new ArrayList<>(MoveGenerator.legalMoves(board, sideToMove));
         // MoveGenerator does the work; Game passes its board and turn.
+        everyLegalMove.addAll(MoveGenerator.castlingMoves(board, sideToMove, castlingRights));
+        // Castling needs history the board can't show, so Game passes its castling rights too.
+        return everyLegalMove;
     }
 
     /**
@@ -115,7 +125,12 @@ public class Game {
      * the same way legalMoves() does.
      */
     public GameStatus status() {
-        return MoveGenerator.status(board, sideToMove);
+        GameStatus boardOnlyStatus = MoveGenerator.status(board, sideToMove);
+        if (boardOnlyStatus == GameStatus.STALEMATE && !legalMoves().isEmpty()) {
+            return GameStatus.IN_PROGRESS;
+            // MoveGenerator can't see castles; if a castle is the only move, it's not stalemate.
+        }
+        return boardOnlyStatus;
     }
 
     /**
@@ -156,7 +171,47 @@ public class Game {
         }
         board.apply(move);
         history.add(move);
+        castlingRightsBeforeEachMove.add(castlingRights);
+        // Remember the rights as they were, so undo can restore them.
+        castlingRights = rightsLeftAfter(move);
         sideToMove = sideToMove.opposite();
+    }
+
+    /**
+     * The castling rights left once {@code playedMove} is played. A king move
+     * loses both of that side's castles. A move from or to a rook's corner
+     * loses that castle: either the rook moved, or it was captured.
+     */
+    private String rightsLeftAfter(Move playedMove) {
+        String rightsStillLeft = castlingRights;
+        if (playedMove.moved().type() == PieceType.KING) {
+            if (playedMove.moved().color() == Color.WHITE) {
+                rightsStillLeft = rightsStillLeft.replace("K", "").replace("Q", "");
+            } else {
+                rightsStillLeft = rightsStillLeft.replace("k", "").replace("q", "");
+            }
+        }
+        rightsStillLeft = withoutCornerRight(rightsStillLeft, playedMove.from());
+        rightsStillLeft = withoutCornerRight(rightsStillLeft, playedMove.to());
+        if (rightsStillLeft.isEmpty() || rightsStillLeft.equals("-")) {
+            return "-";
+        }
+        return rightsStillLeft.replace("-", "");
+    }
+
+    /** {@code rightsToTrim} without the castle that uses the rook in {@code touchedSquare}, if it is a corner. */
+    private static String withoutCornerRight(String rightsToTrim, Position touchedSquare) {
+        String cornerName = touchedSquare.toString();
+        if (cornerName.equals("h1")) {
+            return rightsToTrim.replace("K", "");
+        } else if (cornerName.equals("a1")) {
+            return rightsToTrim.replace("Q", "");
+        } else if (cornerName.equals("h8")) {
+            return rightsToTrim.replace("k", "");
+        } else if (cornerName.equals("a8")) {
+            return rightsToTrim.replace("q", "");
+        }
+        return rightsToTrim;
     }
 
     /**
@@ -171,6 +226,8 @@ public class Game {
         }
         Move last = history.remove(history.size() - 1);
         board.undo(last);
+        castlingRights = castlingRightsBeforeEachMove.remove(castlingRightsBeforeEachMove.size() - 1);
+        // Put the castling rights back exactly as they were before this move.
         sideToMove = sideToMove.opposite();
         return Optional.of(last);
     }
