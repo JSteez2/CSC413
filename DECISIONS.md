@@ -1,0 +1,31 @@
+# DECISIONS
+
+## 1. Castling rights
+
+**Context.** Castling: a king can't castle since it moved, so the engine has to remember whether the king moved.
+
+**Options.** My version uses a string to store castling rights. The second version uses 4 true/false switches.
+
+**Decision.** Game holds the memory (Game.java). My version uses a string to store castling rights. A letter gets removed from "KQkq". The king moving removes both of that side's letters, and a rook moving or being captured removes just its one letter.
+
+**How we'd know it's wrong.** kiwi depth gives 48 now, it passed. kiwipete 2 depth count went up by 2 while kiwipete depth 3 went up by 207 when I broke it, the engine counted castles that should have been illegal.
+
+## 2. En passant
+
+**Context.** En passant: the engine needs to remember whether the pawn jumped two squares on the last move.
+
+**Options.** Way A: I kept a variable in Game, enPassantSquare, that holds the skipped square or not. Way B didn't store anything. Just look at the last move in history and check whether it was a pawn jumping two squares. I didn't use Way B because after loading a FEN, the history is empty, so it can't see that en passant is possible, and it would miss that capture.
+
+**Decision.** Way A, in Game.java. Set enPassantSquare when a pawn moves two squares and clear it after any other move.
+
+**How we'd know it's wrong.** kiwi depth 2, kiwipete 3, position 3 depth 3, position 3 depth 4 passed now.
+
+## 3. Castle and en passant as a Move, and undo
+
+**Context.** when white castles, 2 pieces move, so Board.apply and Board.undo have to change.
+
+**Options.** A flag in Move, or no flag. En passant needs a flag in Move because without it, undo would put the captured pawn back on the e6 square instead of e5. A castle doesn't need one: the king moves 2 squares, it doesn't move that far any other time.
+
+**Decision.** Move.java: a castle is a normal king Move and isCastle() checks for 2 squares; en passant has the enPassant flag. Board.java: when undoing en passant, it empties the landing square and puts the captured pawn back beside it. Game.java undoLastMove: it puts the castling rights and the en passant square back to what they were before the move.
+
+**How we'd know it's wrong.** the test perftLeavesTheGameUnchanged runs perft on Kiwipete, then checks that the castling rights are still KQkq and the en passant square is still empty.

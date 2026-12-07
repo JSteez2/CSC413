@@ -73,3 +73,4 @@ enPassantSquare = enPassantSquareBeforeEachMove.remove(...);
 it puts the castling rights and the en passant square back to what they were before the move. I checked that the test "perftLeavesTheGameUnchanged" runs perft on Kiwipete, then checks that the castling rights are still KQkq and the en passant square is still empty. It passes and I kept it.
 
 ## 8. Comparison
+My version uses a string to store castling rights. The second version uses 4 true/false switches. My version uses two lists one for rights, one for the en passant square while the other one uses one list of a "SavedState" bundle holding all values. I would pick the second version because with one bundle per move, you can't forget to save or restore one piece.
