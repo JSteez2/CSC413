@@ -32,6 +32,11 @@ all passed. Position 3 depth 3, position 3 depth 4, kiwipete depth 1, kiwipete d
 
 What came back: Move, Board, MoveGenerator, Game changed, old tests still passed, kiwi depth gives 48 now, it passed, kiwi depth 2 and 3 don't pass, position 3 depths 3 and 4 don't pass
 
+### Request #3
+"Add en passant. Set enPassantSquare when a pawn moves two squares and clear it after any other move. A pawn may capture onto that square on the very next move only; the captured pawn is removed from beside it, not from the landing square. Restore enPassantSquare and the captured pawn on undo. All eleven PerftTest rows must pass. Do not change or delete any test. Run the tests and show me the result."
+
+What came back: Move, board, move generator, game. Old tests still passed, kiwi depth 2, kiwipete 3, position 3 depth 3, position 3 depth 4 passed now. All 11 perft rows now pass
+
 ## 5. The first red
 
 | Position | Depth | Published | Mine |
