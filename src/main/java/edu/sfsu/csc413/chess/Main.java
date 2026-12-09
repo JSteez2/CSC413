@@ -1,6 +1,8 @@
 package edu.sfsu.csc413.chess;
 
+import edu.sfsu.csc413.chess.ai.RandomPlayer;
 import edu.sfsu.csc413.chess.engine.Game;
+import edu.sfsu.csc413.chess.model.Color;
 import edu.sfsu.csc413.chess.view.BoardView;
 import edu.sfsu.csc413.chess.view.BoxedView;
 import edu.sfsu.csc413.chess.view.ConsoleView;
@@ -25,7 +27,13 @@ public final class Main {
             view = new ConsoleView();
         }
 
-        GameController controller = new GameController(game, view);
+        GameController controller;
+        if (args.length > 1 && args[1].equals("computer")) {
+            controller = new GameController(game, view, new RandomPlayer(), Color.BLACK);
+            // You play white; the computer answers as black.
+        } else {
+            controller = new GameController(game, view);
+        }
         controller.start();
     }
 

@@ -1,5 +1,6 @@
 package edu.sfsu.csc413.chess.view;
 
+import edu.sfsu.csc413.chess.ai.ComputerPlayer;
 import edu.sfsu.csc413.chess.engine.Game;
 import edu.sfsu.csc413.chess.engine.GameStatus;
 import edu.sfsu.csc413.chess.model.Color;
@@ -30,9 +31,23 @@ public class GameController {
     private final BoardView view;
     private boolean playerQuit = false;
 
+    /** The computer opponent, or null when two people are playing. */
+    private final ComputerPlayer computerOpponent;
+
+    /** The side the computer plays, or null when two people are playing. */
+    private final Color computerColor;
+
+    /** Two people playing each other. */
     public GameController(Game game, BoardView view) {
+        this(game, view, null, null);
+    }
+
+    /** A person playing against {@code computerOpponent}, which plays {@code computerColor}. */
+    public GameController(Game game, BoardView view, ComputerPlayer computerOpponent, Color computerColor) {
         this.game = game;
         this.view = view;
+        this.computerOpponent = computerOpponent;
+        this.computerColor = computerColor;
     }
 
     /** The game being played, so a view can read it in order to draw it. */
@@ -47,6 +62,10 @@ public class GameController {
     public void start() {
         view.showMessage("Welcome to chess.");
         view.render(game);
+        if (isComputersTurn()) {
+            playComputerMove();
+            // If the computer plays white, it moves first.
+        }
         view.start(this);
     }
 
@@ -89,6 +108,30 @@ public class GameController {
         if (game.isGameOver()) {
             announceResult();
             view.close();
+            return;
+        }
+
+        if (action instanceof PlayerAction.Move && isComputersTurn()) {
+            playComputerMove();
+            // The person just moved, so now it's the computer's turn to answer.
+        }
+    }
+
+    /** True when there is a computer opponent and it is the computer's turn. */
+    private boolean isComputersTurn() {
+        return computerOpponent != null && game.sideToMove() == computerColor;
+    }
+
+    /** Asks the computer for its move, plays it, tells the player, and redraws. */
+    private void playComputerMove() {
+        Move computerMove = computerOpponent.chooseMove(game);
+        game.play(computerMove);
+        view.showMessage("Computer plays " + computerMove + ".");
+        view.render(game);
+
+        if (game.isGameOver()) {
+            announceResult();
+            view.close();
         }
     }
 
@@ -115,6 +158,10 @@ public class GameController {
 
         if (undoneMove.isEmpty()) {
             view.showMessage("Nothing to undo.");
+        } else if (isComputersTurn()) {
+            game.undoLastMove();
+            // Against the computer, also take back the person's own move,
+            // so it's their turn again and not the computer's.
         }
     }
 
