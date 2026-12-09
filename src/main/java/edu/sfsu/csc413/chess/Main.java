@@ -1,5 +1,6 @@
 package edu.sfsu.csc413.chess;
 
+import edu.sfsu.csc413.chess.ai.GreedyPlayer;
 import edu.sfsu.csc413.chess.ai.RandomPlayer;
 import edu.sfsu.csc413.chess.engine.Game;
 import edu.sfsu.csc413.chess.model.Color;
@@ -28,7 +29,10 @@ public final class Main {
         }
 
         GameController controller;
-        if (args.length > 1 && args[1].equals("computer")) {
+        if (args.length > 1 && args[1].equals("greedy")) {
+            controller = new GameController(game, view, new GreedyPlayer(), Color.BLACK);
+            // You play white; the greedy computer answers as black.
+        } else if (args.length > 1 && args[1].equals("computer")) {
             controller = new GameController(game, view, new RandomPlayer(), Color.BLACK);
             // You play white; the computer answers as black.
         } else {
