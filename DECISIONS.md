@@ -39,3 +39,39 @@
 **Decision.** ComputerPlayer has one method, chooseMove. GameController calls it in playComputerMove when isComputersTurn() is true, after the person makes a move (GameController.java line 114).
 
 **How we'd know it's wrong.** If it were wrong, RandomPlayerTest would fail because the computer picked an illegal move, or ComputerOpponentTest would fail because the computer didn't move after my move.
+
+## 5. Greedy player: mate first, then the best capture (Gabriel Chi)
+
+**Context.** Jaden's RandomPlayer picks any legal move, so it never tries to win.
+I wanted a computer that at least checkmates when it can, and takes free pieces.
+
+**Options.** Option A was checking captures first. Option B was checking mate first.
+I picked B because winning the game is worth more than winning a piece.
+
+**Decision.** In GreedyPlayer.java, it checks for mate in one at line 49, then the
+best capture at line 64, then a random move at line 73. To find mate, it plays each
+move, checks for checkmate, then undoes it.
+
+**How we'd know it's wrong.** If it were wrong, GreedyPlayerTest would fail: it
+wouldn't find the mate in the back-rank and Scholar's mate positions, or it would
+take the pawn instead of the queen.
+
+### 5. Tools
+Claude (Claude Opus 5.5), through Jaden's chat.
+
+### 6. What it broke
+My part added GreedyPlayer and GreedyPlayerTest in the ai package, and the greedy
+option in Main (line 32). It didn't need any change to GameController, because it
+uses Jaden's ComputerPlayer interface.
+
+### 7. Requests
+I asked Claude to create the GreedyPlayer and GreedyPlayerTest files. What came back was GreedyPlayer and
+GreedyPlayerTest. My first commit (ac37130) had empty files (0 bytes), so the code
+was committed from Jaden's laptop (64f211e).
+
+### 8. Review
+1. GreedyPlayer.java:49, the mate check. It plays each move, checks for mate, then
+   undoes it. I checked it with GreedyPlayerTest, where it found a1a8 and h5f7. I kept it.
+2. GreedyPlayer.java:64, the best capture. It keeps the capture worth the most
+   (pawn 1, queen 9). I checked it with the queen-over-pawn test, where it picked
+   d2d5. I kept it.
