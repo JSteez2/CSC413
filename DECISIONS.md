@@ -29,3 +29,13 @@
 **Decision.** Move.java: a castle is a normal king Move and isCastle() checks for 2 squares; en passant has the enPassant flag. Board.java: when undoing en passant, it empties the landing square and puts the captured pawn back beside it. Game.java undoLastMove: it puts the castling rights and the en passant square back to what they were before the move.
 
 **How we'd know it's wrong.** the test perftLeavesTheGameUnchanged runs perft on Kiwipete, then checks that the castling rights are still KQkq and the en passant square is still empty.
+
+## 4. Computer opponent: ComputerPlayer and GameController (Jaden Deldio)
+
+**Context.** Before M9, the engine assumed every move came from a person. To play against the computer, the game needed a way for one side to pick its own move.
+
+**Options.** Option A was putting the random-move code inside GameController. Option B was a ComputerPlayer interface. I picked B because when Gabriel added the greedy player, he didn't have to change GameController.
+
+**Decision.** ComputerPlayer has one method, chooseMove. GameController calls it in playComputerMove when isComputersTurn() is true, after the person makes a move (GameController.java line 114).
+
+**How we'd know it's wrong.** If it were wrong, RandomPlayerTest would fail because the computer picked an illegal move, or ComputerOpponentTest would fail because the computer didn't move after my move.
