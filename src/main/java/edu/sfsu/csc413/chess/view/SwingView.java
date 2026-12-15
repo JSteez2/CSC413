@@ -257,32 +257,8 @@ public class SwingView extends JPanel implements BoardView {
         g.fillOval(dotX, dotY, dotSize, dotSize);
     }
 
-    /** Draws a piece as a disc with its letter: a white disc for white, a black disc for black. */
+    /** Draws a piece as a picture of that piece; PieceDrawer has the shapes. */
     private void drawPiece(Graphics2D g, Piece piece, int squareX, int squareY) {
-        boolean isWhitePiece = piece.color() == edu.sfsu.csc413.chess.model.Color.WHITE;
-        int margin = SQUARE_SIZE / 8;
-        int diameter = SQUARE_SIZE - 2 * margin;
-
-        if (isWhitePiece) {
-            g.setColor(Color.WHITE);
-        } else {
-            g.setColor(Color.BLACK);
-        }
-        g.fillOval(squareX + margin, squareY + margin, diameter, diameter);
-        g.setColor(Color.BLACK);
-        g.setStroke(new BasicStroke(2f));
-        g.drawOval(squareX + margin, squareY + margin, diameter, diameter);
-
-        String letter = String.valueOf(piece.type().symbol());
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, SQUARE_SIZE / 2));
-        FontMetrics metrics = g.getFontMetrics();
-        int letterX = squareX + (SQUARE_SIZE - metrics.stringWidth(letter)) / 2;
-        int letterY = squareY + (SQUARE_SIZE - metrics.getHeight()) / 2 + metrics.getAscent();
-        if (isWhitePiece) {
-            g.setColor(Color.BLACK);
-        } else {
-            g.setColor(Color.WHITE);
-        }
-        g.drawString(letter, letterX, letterY);
+        PieceDrawer.draw(g, piece, squareX, squareY, SQUARE_SIZE);
     }
 }
